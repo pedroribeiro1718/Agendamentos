@@ -1,0 +1,105 @@
+﻿@page "/criar-conta"
+
+<div class="m-4">
+
+    <div class="text-center">
+        <img src="images/logo.jpeg" width="150" />
+    </div>
+
+    <div class="text-center">
+        <h3>Barbearia Blazor .NET MAUI</h3>
+        <p>Crie sua conta de cliente.</p>
+    </div>
+
+    <div class="mt-3">
+
+        <EditForm Model="@criarContaForm" OnValidSubmit="OnSubmit">
+
+            <DataAnnotationsValidator />
+
+            <div class="text-danger">
+                <ValidationSummary />
+            </div>
+
+            <div class="mb-2">
+                <label>Nome do cliente:</label>
+                <InputText type="text" class="form-control"
+                           placeholder="Digite seu nome aqui."
+                           @bind-Value="criarContaForm.Nome" />
+            </div>
+            <div class="mb-2">
+                <label>Email de acesso:</label>
+                <InputText type="email" class="form-control"
+                           placeholder="Digite seu email aqui."
+                           @bind-Value="criarContaForm.Email" />
+            </div>
+            <div class="mb-2">
+                <label>Senha de acesso:</label>
+                <InputText type="password" class="form-control"
+                           placeholder="Digite sua senha aqui."
+                           @bind-Value="criarContaForm.Senha" />
+            </div>
+            <div class="mb-2">
+                <label>Confirme a sua senha:</label>
+                <InputText type="password" class="form-control"
+                           placeholder="Confirme sua senha aqui."
+                           @bind-Value="criarContaForm.SenhaConfirmacao" />
+            </div>
+            <div class="mb-2">
+                <div class="d-grid">
+                    <input type="submit" class="btn btn-dark" value="Criar Conta" />
+                </div>
+            </div>
+
+            <div class="mb-2">
+                <div class="d-grid">
+                    <NavLink href="/" class="btn btn-light">
+                        Já possui conta? Acesse aqui.
+                    </NavLink>
+                </div>
+            </div>
+
+            <div class="mt-3 text-center">
+                <small>
+                    <strong>Desenvolvido por COTI Informática.</strong>
+                    <br />
+                    Turma Domingo / 2025.
+                </small>
+            </div>
+
+        </EditForm>
+
+    </div>
+
+</div>
+
+@using Agendamentos.App.Forms
+@using Agendamentos.App.Models
+
+@inject IHttpClientFactory Http
+@inject NavigationManager Navigation
+
+@code {
+
+    private CriarContaForm criarContaForm = new CriarContaForm();
+
+    protected async Task OnSubmit()
+    {
+        var result = await Http.CreateClient("AgendamentosAPI")
+            .PostAsJsonAsync("criar-usuario", criarContaForm);
+
+        if (result.IsSuccessStatusCode)
+        {
+            await Application.Current.MainPage
+                .DisplayAlert("Sucesso", "Conta criada com sucesso!", "OK");
+            criarContaForm = new CriarContaForm();
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            var msg = await result.Content.ReadAsStringAsync();
+            await Application.Current.MainPage
+                .DisplayAlert("Erro", $"Falha ao criar conta: {msg}", "OK");
+        }
+    }
+}

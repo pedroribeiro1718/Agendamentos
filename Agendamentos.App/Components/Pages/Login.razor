@@ -1,0 +1,102 @@
+﻿@page "/"
+
+<div class="m-4">
+
+    <div class="text-center">
+        <img src="images/logo.jpeg" width="150" />
+    </div>
+
+    <div class="text-center">
+        <h3>Barbearia Blazor .NET MAUI</h3>
+        <p>Seja bem vindo, entre com sua conta.</p>
+    </div>
+
+    <div class="mt-3">
+
+        <EditForm Model="@loginForm" OnValidSubmit="OnSubmit">
+
+            <DataAnnotationsValidator />
+
+            <div class="text-danger">
+                <ValidationSummary />
+            </div>
+
+            <div class="mb-2">
+                <label>Email de acesso:</label>
+                <InputText type="email" class="form-control"
+                           placeholder="Digite seu email aqui."
+                           @bind-Value="loginForm.Email" />
+            </div>
+
+            <div class="mb-2">
+                <label>Senha de acesso:</label>
+                <InputText type="password" class="form-control"
+                           placeholder="Digite sua senha aqui."
+                           @bind-Value="loginForm.Senha" />
+            </div>
+
+            <div class="mb-2">
+                <div class="d-grid">
+                    <input type="submit" class="btn btn-dark" value="Entrar" />
+                </div>
+            </div>
+
+            <div class="mb-2">
+                <div class="d-grid">
+                    <NavLink href="/criar-conta" class="btn btn-light">
+                        Não possui conta? Crie uma agora.
+                    </NavLink>
+                </div>
+            </div>
+
+        </EditForm>
+
+        <div class="mt-3 text-center">
+            <small>
+                <strong>Desenvolvido por COTI Informática.</strong>
+                <br />
+                Turma Domingo / 2025.
+            </small>
+        </div>
+
+    </div>
+
+</div>
+
+@using Agendamentos.App.Forms
+@using Agendamentos.App.Models
+@using Newtonsoft.Json
+
+@inject IHttpClientFactory Http
+@inject NavigationManager Navigation
+
+@code {
+
+    private LoginForm loginForm = new LoginForm();
+
+    protected async Task OnSubmit()
+    {
+        var result = await Http.CreateClient("AgendamentosAPI")
+            .PostAsJsonAsync("login", loginForm);
+
+        if (result.IsSuccessStatusCode)
+        {
+            var usuario = JsonConvert.DeserializeObject<UsuarioModel>
+                (await result.Content.ReadAsStringAsync());
+
+            await SecureStorage.SetAsync("usuario_nome", usuario.Nome);
+            await SecureStorage.SetAsync("usuario_email", usuario.Email);
+
+            await Application.Current.MainPage
+                .DisplayAlert("Sucesso", $"Seja bem-vindo {usuario.Nome}!", "OK");
+            loginForm = new LoginForm();
+            Navigation.NavigateTo("/servicos");
+        }
+        else
+        {
+            var msg = await result.Content.ReadAsStringAsync();
+            await Application.Current.MainPage
+                .DisplayAlert("Erro", $"Falha ao autenticar: {msg}", "OK");
+        }
+    }
+}

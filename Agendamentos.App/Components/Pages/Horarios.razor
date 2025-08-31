@@ -1,0 +1,73 @@
+﻿@page "/horarios"
+
+<div class="m-4">
+
+    <div class="text-center">
+        <img src="images/logo.jpeg" width="150" />
+    </div>
+
+    <div class="text-center">
+        <h3>Barbearia Blazor .NET MAUI</h3>
+        <p>Seja bem vindo, <strong>@nomeUsuario</strong>.</p>
+    </div>
+
+    <div class="alert bg-dark text-white text-danger mt-2 text-center">
+        Serviço: <strong>@nomeServico</strong>
+    </div>
+
+    <div class="mt-3 text-center">
+        <p class="mb-2">Selecione o horário que deseja agendar:</p>
+
+        <div class="card shadow mb-2">
+            <div class="card-body">
+                @foreach (var item in horarios)
+                {
+                    <div class="mb-1 d-grid">
+                        <button class="btn btn-sm btn-light"
+                                @onclick="() => EscolherHorario(item.Horario)">
+                            <strong>@item.Horario</strong> horas
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+@using Agendamentos.App.Models
+@using Newtonsoft.Json
+
+@inject IHttpClientFactory Http
+@inject NavigationManager Navigation
+
+@code {
+
+    private List<HorarioModel> horarios = new();
+    private string nomeUsuario = string.Empty;
+    private string nomeServico = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        nomeUsuario = await SecureStorage.GetAsync("usuario_nome");
+        nomeServico = await SecureStorage.GetAsync("servico_escolhido");
+
+        var result = await Http.CreateClient("AgendamentosAPI").GetAsync("consultar-horarios");
+
+        if (result.IsSuccessStatusCode)
+        {
+            var json = await result.Content.ReadAsStringAsync();
+            horarios = JsonConvert.DeserializeObject<List<HorarioModel>>(json);
+        }
+    }
+
+    protected async Task EscolherHorario(string horario)
+    {
+        await Application.Current.MainPage
+                .DisplayAlert("Sucesso", $"Horário '{horario}' selecionado com sucesso!", "OK");
+
+        await SecureStorage.SetAsync("horario_escolhido", horario);
+        Navigation.NavigateTo("/profissionais");
+    }
+}

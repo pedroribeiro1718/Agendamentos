@@ -1,0 +1,82 @@
+﻿@page "/profissionais"
+
+<div class="m-4">
+
+    <div class="text-center">
+        <img src="images/logo.jpeg" width="150" />
+    </div>
+
+    <div class="text-center">
+        <h3>Barbearia Blazor .NET MAUI</h3>
+        <p>Seja bem vindo, <strong>@nomeUsuario</strong>.</p>
+    </div>
+
+    <div class="alert bg-dark text-white text-danger mt-2 text-center">
+        <div>
+            Serviço: <strong>@nomeServico</strong>
+        </div>
+        <div>
+            Horário: <strong>@horario</strong>
+        </div>
+    </div>
+
+    <div class="mt-3 text-center">
+        <p class="mb-2">Selecione o profissional que deseja agendar:</p>
+
+        @foreach (var item in profissionais)
+        {
+            <div class="card shadow mb-2">
+                <div class="card-body">
+                    <div><strong>@item.Nome</strong></div>
+                    <div>Especialidade: @(item.Especialidade)</div>
+                    <div class="mt-2">
+                        <button class="btn btn-sm btn-dark"
+                                @onclick="() => EscolherProfissional(item.Nome)">
+                            Escolher profissional
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@using Agendamentos.App.Models
+@using Newtonsoft.Json
+
+@inject IHttpClientFactory Http
+@inject NavigationManager Navigation
+
+@code {
+
+    private List<ProfissionalModel> profissionais = new();
+    private string nomeUsuario = string.Empty;
+    private string nomeServico = string.Empty;
+    private string horario = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        nomeUsuario = await SecureStorage.GetAsync("usuario_nome");
+        nomeServico = await SecureStorage.GetAsync("servico_escolhido");
+        horario = await SecureStorage.GetAsync("horario_escolhido");
+
+        var result = await Http.CreateClient("AgendamentosAPI").GetAsync("consultar-profissionais");
+
+        if (result.IsSuccessStatusCode)
+        {
+            var json = await result.Content.ReadAsStringAsync();
+            profissionais = JsonConvert.DeserializeObject<List<ProfissionalModel>>(json);
+        }
+    }
+
+    protected async Task EscolherProfissional(string profissional)
+    {
+        await Application.Current.MainPage
+                .DisplayAlert("Sucesso", $"Profissional '{profissional}' selecionado com sucesso!", "OK");
+
+        await SecureStorage.SetAsync("profissional_escolhido", profissional);
+        Navigation.NavigateTo("/agendamento");
+    }
+}
